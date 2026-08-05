@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+  >
+
+  <title>오늘의 운세</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family:
+        "Noto Serif KR",
+        "Apple SD Gothic Neo",
+        "Malgun Gothic",
+        serif;
+      background: #1d1115;
+      color: #fff8ef;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    /* 첫 번째 화면 */
+    #main-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      width: 100%;
+      min-height: 100vh;
+      overflow: hidden;
+      background: #1d1115;
+      transition:
+        opacity 0.8s ease,
+        visibility 0.8s ease;
+    }
+
+    #main-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .main-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 글자가 잘 보이도록 이미지 위에 어두운 막 추가 */
+    .main-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.08) 25%,
+          rgba(0, 0, 0, 0.72) 100%
+        );
+    }
+
+    .main-content {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(60px, env(safe-area-inset-bottom));
+      z-index: 2;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .main-small-text {
+      margin: 0 0 14px;
+      font-size: 13px;
+      letter-spacing: 0.24em;
+      opacity: 0.85;
+    }
+
+    .fortune-start-button {
+      display: inline-block;
+      padding: 17px 30px;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: 999px;
+      background: rgba(25, 12, 18, 0.4);
+      color: #fff8ef;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition:
+        transform 0.25s ease,
+        background 0.25s ease;
+    }
+
+    .fortune-start-button:active {
+      transform: scale(0.97);
+      background: rgba(25, 12, 18, 0.75);
+    }
+
+    /* 두 번째 운세 화면 */
+    #fortune-screen {
+      display: none;
+      min-height: 100vh;
+      padding:
+        max(45px, env(safe-area-inset-top))
+        24px
+        max(45px, env(safe-area-inset-bottom));
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(
+          circle at top,
+          #7b3045 0%,
+          #401d29 50%,
+          #1d1115 100%
+        );
+    }
+
+    #fortune-screen.show {
+      display: flex;
+      animation: screenAppear 1s ease;
+    }
+
+    .fortune-card {
+      width: min(100%, 430px);
+      padding: 42px 28px 34px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 28px;
+      background: rgba(255, 247, 237, 0.09);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .fortune-symbol {
+      margin-bottom: 19px;
+      font-size: 38px;
+    }
+
+    .today-date {
+      margin-bottom: 25px;
+      font-size: 14px;
+      line-height: 1.5;
+      opacity: 0.72;
+    }
+
+    .fortune-label {
+      margin-bottom: 20px;
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      opacity: 0.72;
+    }
+
+    .fortune-message {
+      min-height: 115px;
+      margin: 0;
+      font-size: 23px;
+      font-weight: 500;
+      line-height: 1.75;
+      word-break: keep-all;
+    }
+
+    .lucky-info {
+      margin-top: 30px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 14px;
+      line-height: 2;
+      opacity: 0.85;
+    }
+
+    .music-status {
+      margin-top: 24px;
+      font-size: 12px;
+      opacity: 0.6;
+    }
+
+    .music-button {
+      margin-top: 13px;
+      padding: 11px 21px;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      border-radius: 999px;
+      background: transparent;
+      color: #fff8ef;
+      cursor: pointer;
+    }
+
+    .error-message {
+      margin-top: 14px;
+      color: #ffd1d1;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    @keyframes screenAppear {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 첫 번째 화면 -->
+  <section id="main-screen">
+    <img
+      class="main-image"
+      src="main.jpg"
+      alt="오늘의 운세 메인 이미지"
+    >
+
+    <div class="main-overlay"></div>
+
+    <div class="main-content">
+      <p class="main-small-text">
+        A MESSAGE FOR YOU
+      </p>
+
+      <button
+        id="start-button"
+        class="fortune-start-button"
+        type="button"
+      >
+        오늘의 운세 알아보기
+      </button>
+    </div>
+  </section>
+
+  <!-- 두 번째 화면 -->
+  <main id="fortune-screen">
+    <section class="fortune-card">
+      <div class="fortune-symbol">✦</div>
+
+      <div id="today-date" class="today-date"></div>
+
+      <div class="fortune-label">
+        TODAY’S FORTUNE
+      </div>
+
+      <p id="fortune-message" class="fortune-message">
+        오늘의 운세를 불러오고 있습니다.
+      </p>
+
+      <div class="lucky-info">
+        <div>
+          행운의 색 ·
+          <span id="lucky-color"></span>
+        </div>
+
+        <div>
+          행운의 물건 ·
+          <span id="lucky-item"></span>
+        </div>
+      </div>
+
+      <div class="music-status">
+        음악이 반복 재생되고 있습니다.
+      </div>
+
+      <button
+        id="music-button"
+        class="music-button"
+        type="button"
+      >
+        음악 잠시 멈추기
+      </button>
+
+      <div id="error-message" class="error-message"></div>
+    </section>
+  </main>
+
+  <!-- loop가 음악을 계속 반복하게 함 -->
+  <audio id="background-music" loop preload="auto">
+    <source src="music.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const fortunes = [
+      {
+        message: "기다리던 소식이 조금씩 당신에게 가까워지고 있습니다.",
+        color: "짙은 붉은색",
+        item: "오래 간직한 물건"
+      },
+      {
+        message: "작은 선택이 예상하지 못한 새로운 인연으로 이어집니다.",
+        color: "푸른색",
+        item: "작은 주머니"
+      },
+      {
+        message: "서두르지 않아도 좋습니다. 당신의 때가 곧 찾아옵니다.",
+        color: "아이보리색",
+        item: "나무로 만든 물건"
+      },
+      {
+        message: "오늘 나눈 따뜻한 말 한마디가 행운으로 돌아옵니다.",
+        color: "노란색",
+        item: "손수건"
+      },
+      {
+        message: "미뤄두었던 일을 시작하기 좋은 날입니다.",
+        color: "초록색",
+        item: "작은 수첩"
+      },
+      {
+        message: "오래된 인연에서 반가운 소식이 찾아올 수 있습니다.",
+        color: "자주색",
+        item: "실이나 끈"
+      },
+      {
+        message: "당신이 지나친 작은 기회 속에 좋은 답이 숨어 있습니다.",
+        color: "하늘색",
+        item: "열쇠"
+      },
+      {
+        message: "오늘의 평온함이 내일의 좋은 변화를 준비해 줍니다.",
+        color: "연분홍색",
+        item: "따뜻한 차"
+      },
+      {
+        message: "새롭게 시작한 일이 예상보다 좋은 방향으로 흘러갑니다.",
+        color: "주황색",
+        item: "둥근 모양의 물건"
+      },
+      {
+        message: "당신의 진심을 알아보는 사람이 가까이에 있습니다.",
+        color: "남색",
+        item: "편지 또는 카드"
+      },
+      {
+        message: "비워낸 자리에 새로운 기회와 행운이 들어옵니다.",
+        color: "흰색",
+        item: "작은 상자"
+      },
+      {
+        message: "익숙한 길에서 새로운 풍경을 발견하게 되는 날입니다.",
+        color: "갈색",
+        item: "편안한 신발"
+      }
+    ];
+
+    const mainScreen =
+      document.getElementById("main-screen");
+
+    const fortuneScreen =
+      document.getElementById("fortune-screen");
+
+    const startButton =
+      document.getElementById("start-button");
+
+    const fortuneMessage =
+      document.getElementById("fortune-message");
+
+    const luckyColor =
+      document.getElementById("lucky-color");
+
+    const luckyItem =
+      document.getElementById("lucky-item");
+
+    const todayDate =
+      document.getElementById("today-date");
+
+    const music =
+      document.getElementById("background-music");
+
+    const musicButton =
+      document.getElementById("music-button");
+
+    const errorMessage =
+      document.getElementById("error-message");
+
+    function showDate() {
+      const now = new Date();
+
+      todayDate.textContent =
+        new Intl.DateTimeFormat(
+          "ko-KR",
+          {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            weekday: "long"
+          }
+        ).format(now);
+    }
+
+    /*
+      오늘 날짜를 기준으로 운세를 선택합니다.
+      같은 날에는 같은 운세가 표시됩니다.
+    */
+    function getDailyFortune() {
+      const now = new Date();
+
+      const dateNumber =
+        now.getFullYear() * 10000 +
+        (now.getMonth() + 1) * 100 +
+        now.getDate();
+
+      const index = dateNumber % fortunes.length;
+
+      return fortunes[index];
+    }
+
+    async function openFortune() {
+      const fortune = getDailyFortune();
+
+      showDate();
+
+      fortuneMessage.textContent =
+        fortune.message;
+
+      luckyColor.textContent =
+        fortune.color;
+
+      luckyItem.textContent =
+        fortune.item;
+
+      mainScreen.classList.add("hide");
+      fortuneScreen.classList.add("show");
+
+      /*
+        버튼 클릭은 사용자의 직접 조작이므로
+        스마트폰에서도 음악 재생 성공률이 높습니다.
+      */
+      try {
+        music.currentTime = 0;
+        music.volume = 0.65;
+
+        await music.play();
+
+        musicButton.textContent =
+          "음악 잠시 멈추기";
+      } catch (error) {
+        musicButton.textContent =
+          "음악 재생하기";
+
+        errorMessage.textContent =
+          "음악이 자동으로 시작되지 않았습니다. 음악 재생 버튼을 눌러주세요.";
+      }
+    }
+
+    async function toggleMusic() {
+      errorMessage.textContent = "";
+
+      if (music.paused) {
+        try {
+          await music.play();
+
+          musicButton.textContent =
+            "음악 잠시 멈추기";
+        } catch (error) {
+          errorMessage.textContent =
+            "휴대전화의 무음 설정과 미디어 음량을 확인해주세요.";
+        }
+      } else {
+        music.pause();
+
+        musicButton.textContent =
+          "음악 다시 재생하기";
+      }
+    }
+
+    startButton.addEventListener(
+      "click",
+      openFortune
+    );
+
+    musicButton.addEventListener(
+      "click",
+      toggleMusic
+    );
+  </script>
+</body>
+</html>
